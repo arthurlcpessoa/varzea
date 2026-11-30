@@ -435,7 +435,7 @@ clubsRouter.get("/:clubId/finance", requirePermission("payments.manage"), async 
 
 const botSchema = z.object({
   enabled: z.boolean(),
-  whatsappGroup: z.string().trim().max(100).nullish(),
+  whatsappGroup: z.string().trim().max(60).nullish(),
   inviteHoursBefore: z.number().int().min(1).max(336),
   reminderHoursBefore: z.number().int().min(1).max(168),
   autoPromoteWaitlist: z.boolean(),

@@ -35,6 +35,7 @@ export function createApp() {
         directives: {
           "style-src": ["'self'", "https://fonts.googleapis.com", "'unsafe-inline'"],
           "font-src": ["'self'", "https://fonts.gstatic.com"],
+          "upgrade-insecure-requests": null,
         },
       }),
     );
