@@ -8,30 +8,52 @@ O visual do painel parte do protótipo feito no Figma Make; as regras seguem a *
 
 ## Como rodar
 
-Requisitos: **Node.js 20+** e npm.
+Requisitos: **Node.js 20+**, npm e **PostgreSQL** (com pgAdmin, por exemplo).
+
+1. No pgAdmin, crie dois bancos vazios: `varzea_app` (o do app) e `varzea_test` (para os testes automáticos).
+2. Copie o arquivo de configuração e coloque a senha do seu usuário `postgres` nas duas URLs:
 
 ```bash
 cp server/.env.example server/.env
-npm run setup      # instala dependências, cria o banco SQLite e popula com dados de exemplo
+```
+
+3. Instale, crie as tabelas e rode:
+
+```bash
+npm run setup      # instala dependências, cria as tabelas (database/ddl.sql) e insere os dados (database/seed_dml.sql)
 npm run dev        # API em http://localhost:3333 · painel em http://localhost:5173
 ```
+
+Login de demonstração: **matheus@varzea.com** / **varzea123**.
 
 | Comando | O que faz |
 | --- | --- |
 | `npm run dev` | Sobe API e painel com recarga automática |
-| `npm test` | Roda os testes da API (Vitest + Supertest, banco descartável) |
+| `npm test` | Roda os testes da API (Vitest + Supertest) no banco `varzea_test`, recriado a cada execução |
 | `npm run build` | Compila API (`server/dist`) e painel (`web/dist`) |
 | `npm run typecheck` | Checagem de tipos dos dois projetos |
-| `npm run db:seed -w server` | Recria os dados de demonstração |
+| `npm run db:reset -w server` | Apaga tudo e recria as tabelas e os dados de demonstração |
 
-**Produção:** depois do `npm run build`, rode `NODE_ENV=production node server/dist/index.js`. A API passa a servir também o painel compilado, então um único serviço basta. Defina `JWT_SECRET` e, para Postgres, troque o `provider` em `server/prisma/schema.prisma` e a `DATABASE_URL`.
+**Produção:** depois do `npm run build`, rode `NODE_ENV=production node server/dist/index.js`. A API passa a servir também o painel compilado, então um único serviço basta. Defina `JWT_SECRET` e a `DATABASE_URL` do PostgreSQL de produção.
+
+## Banco de dados
+
+O banco é **PostgreSQL** e fica em `database/`:
+
+| Arquivo | O que é |
+| --- | --- |
+| `database/ddl.sql` | Cria as 12 tabelas com todas as regras (PK, FK com ON DELETE, UNIQUE, NOT NULL, CHECK) |
+| `database/seed_dml.sql` | Dados de demonstração (Resenha FC, Pelada de quarta, Time A x Time B...) |
+| `database/demo_violacoes.sql` | Testes que mostram o banco barrando dados inválidos |
+
+São os mesmos scripts entregues na Avaliação 2 de Banco de Dados. O app acessa essas tabelas pelo Prisma: em `server/prisma/schema.prisma`, os modelos têm nomes em inglês (como o código usa) e o `@map` traduz para os nomes reais em português. **Não use `prisma db push` nem `prisma migrate`**: a estrutura do banco é definida pelo `ddl.sql`. Para mudar o banco, altere o `ddl.sql` e o `schema.prisma` juntos.
 
 ## Estrutura
 
 ```
+database/               scripts SQL do banco (ddl.sql, seed_dml.sql, demo_violacoes.sql)
 server/                 API Node.js (Express 5 + Prisma + Zod)
-  prisma/schema.prisma  modelo de dados
-  prisma/seed.ts        dados de demonstração
+  prisma/schema.prisma  mapeamento do Prisma para as tabelas do banco
   src/routes/           auth, clubes, partidas, webhook do bot
   src/services/         presença/lista de espera, pagamentos, sorteio, bot, tempo real
   src/services/pix/     BR Code (Pix copia e cola) + interface de provedor Pix

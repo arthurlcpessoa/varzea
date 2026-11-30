@@ -9,13 +9,9 @@
     "start": "node dist/index.js",
     "typecheck": "tsc -p tsconfig.json --noEmit",
     "test": "vitest run",
-    "db:setup": "prisma db push && tsx prisma/seed.ts",
-    "db:push": "prisma db push",
-    "db:seed": "tsx prisma/seed.ts",
-    "db:reset": "prisma db push --force-reset && tsx prisma/seed.ts"
-  },
-  "prisma": {
-    "seed": "tsx prisma/seed.ts"
+    "db:generate": "prisma generate",
+    "db:reset": "prisma db execute --schema prisma/schema.prisma --file ../database/ddl.sql && prisma db execute --schema prisma/schema.prisma --file ../database/seed_dml.sql",
+    "db:setup": "npm run db:generate && npm run db:reset"
   },
   "dependencies": {
     "@prisma/client": "^6.19.0",

@@ -1,14 +1,14 @@
+import "dotenv/config";
 import { execSync } from "node:child_process";
-import fs from "node:fs";
-import path from "node:path";
 
-// Banco descartável só para testes: apaga o arquivo e recria o schema.
+// Banco descartável só para testes: um PostgreSQL separado (TEST_DATABASE_URL).
+// A cada execução as tabelas são recriadas, vazias, pelo mesmo ddl.sql do projeto.
+export const testDatabaseUrl =
+  process.env.TEST_DATABASE_URL ?? "postgresql://postgres:postgres@localhost:5432/varzea_test?schema=public";
+
 export default function setup() {
-  const dbFile = path.resolve(__dirname, "../prisma/test.db");
-  fs.rmSync(dbFile, { force: true });
-  fs.rmSync(`${dbFile}-journal`, { force: true });
-  execSync("npx prisma db push --skip-generate", {
-    env: { ...process.env, DATABASE_URL: "file:./test.db" },
+  execSync("npx prisma db execute --schema prisma/schema.prisma --file ../database/ddl.sql", {
+    env: { ...process.env, DATABASE_URL: testDatabaseUrl },
     stdio: "pipe",
   });
 }
