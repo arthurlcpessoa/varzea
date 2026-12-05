@@ -229,7 +229,7 @@ function InviteSheet({ clubId, onClose }: { clubId: string; onClose: () => void 
   );
 }
 
-// ---------------------------------------------------------------- Elenco
+/* Elenco */
 
 function Roster({ clubId }: { clubId: string }) {
   const { can, club } = useAuth();
@@ -407,7 +407,7 @@ function MemberSheet({
   );
 }
 
-// ---------------------------------------------------------------- Estatísticas
+/* Estatísticas */
 
 interface Stats {
   players: { memberId: string; name: string; goals: number; assists: number; matches: number }[];
@@ -470,7 +470,7 @@ function Stats({ clubId }: { clubId: string }) {
   );
 }
 
-// ---------------------------------------------------------------- Configurações do clube
+/* Configurações */
 
 export function ClubSettingsPage() {
   const { club: ref, refresh } = useAuth();
@@ -527,7 +527,7 @@ export function ClubSettingsPage() {
   );
 }
 
-// ---------------------------------------------------------------- Financeiro
+/* Financeiro */
 
 interface Finance {
   receivedCents: number;

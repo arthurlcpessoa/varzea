@@ -7,7 +7,6 @@ import { clock, minute } from "../lib/format";
 import { useAction, useLoad } from "../lib/hooks";
 import type { MatchDetail, Person, Timer } from "../lib/types";
 
-/** Relógio local sincronizado com o estado do servidor. */
 function useClock(timer: Timer | undefined) {
   const [now, setNow] = useState(Date.now());
   const [base, setBase] = useState({ at: Date.now(), timer });
@@ -32,8 +31,6 @@ export function LivePage() {
   const [goalFor, setGoalFor] = useState<"A" | "B" | null>(null);
   const seconds = useClock(m?.timer);
 
-  // Atualização em tempo real para quem acompanha (RF45); se a conexão cair,
-  // o EventSource reconecta sozinho e a tela continua utilizável.
   useEffect(() => {
     const token = getToken();
     if (!token) return;

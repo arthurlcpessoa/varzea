@@ -1,5 +1,3 @@
-// Cobrança e conferência de pagamentos (RN11, RN12, RF27-RF32).
-
 import { prisma } from "../db.js";
 import { badRequest, notFound } from "../lib/http.js";
 import { getPixProvider } from "./pix/provider.js";
@@ -7,7 +5,6 @@ import { getPixProvider } from "./pix/provider.js";
 export const formatBRL = (cents: number) =>
   (cents / 100).toLocaleString("pt-BR", { style: "currency", currency: "BRL" });
 
-/** Retorna a cobrança Pix pendente do participante, criando uma se necessário. */
 export async function getOrCreateCharge(participantId: string) {
   const participant = await prisma.matchParticipant.findUnique({
     where: { id: participantId },
@@ -41,7 +38,6 @@ export async function getOrCreateCharge(participantId: string) {
   });
 }
 
-/** Confirma o pagamento após a verificação (RF28, RF32). */
 export async function confirmPayment(participantId: string, verifiedById: string | null) {
   const participant = await prisma.matchParticipant.findUnique({
     where: { id: participantId },
@@ -58,7 +54,6 @@ export async function confirmPayment(participantId: string, verifiedById: string
         data: { status: "CONFIRMED", verifiedById, verifiedAt: new Date() },
       });
     } else {
-      // Pagamento recebido fora do Pix gerado (ex.: dinheiro ou Pix avulso).
       await tx.payment.create({
         data: {
           participantId,
@@ -76,7 +71,6 @@ export async function confirmPayment(participantId: string, verifiedById: string
   return prisma.matchParticipant.findUniqueOrThrow({ where: { id: participantId } });
 }
 
-/** Desfaz uma confirmação feita por engano. */
 export async function revertPayment(participantId: string) {
   await prisma.$transaction([
     prisma.payment.updateMany({ where: { participantId, status: "CONFIRMED" }, data: { status: "CANCELED" } }),
@@ -84,7 +78,6 @@ export async function revertPayment(participantId: string) {
   ]);
 }
 
-/** Consulta o provedor Pix para cobranças pendentes de uma partida. */
 export async function syncPixPayments(matchId: string) {
   const provider = getPixProvider();
   const pending = await prisma.payment.findMany({

@@ -1,5 +1,3 @@
-// Vocabulário do domínio e matriz de permissões (RN05, RF14, RF15).
-
 export const ROLES = ["DIRETORIA", "COMISSAO", "JOGADOR"] as const;
 export type Role = (typeof ROLES)[number];
 
@@ -18,12 +16,6 @@ export type PaymentStatus = (typeof PAYMENT_STATUS)[number];
 export const TEAMS = ["A", "B"] as const;
 export type Team = (typeof TEAMS)[number];
 
-/**
- * Ações controladas por permissão. Decisão inicial para o ponto pendente nº 3
- * da documentação: a comissão técnica gerencia partidas, presença, pagamentos,
- * times e o bot, e pode editar dados de jogadores; apenas a diretoria altera o
- * clube, atribui funções e remove participantes.
- */
 export const PERMISSIONS = {
   "club.update": ["DIRETORIA"],
   "members.add": ["DIRETORIA", "COMISSAO"],

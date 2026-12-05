@@ -15,7 +15,7 @@ import { elapsedSeconds, score } from "./serializers.js";
 
 export const matchesRouter = Router();
 
-// SSE (RF45): EventSource não envia cabeçalhos, então o token vem na query.
+// EventSource não envia cabeçalhos customizados; token vai pela query string.
 matchesRouter.get("/:matchId/stream", async (req, res) => {
   const payload = verifyToken(String(req.query.token ?? ""));
   if (!payload) {
@@ -48,7 +48,6 @@ async function detailFor(req: Request, matchId: string) {
   const manage = can(member.role, "matches.manage");
   const payments = can(member.role, "payments.manage");
 
-  // Jogadores do clube que ainda não responderam também aparecem como pendentes (RF19).
   const clubMembers = await prisma.clubMember.findMany({ where: { clubId: match.clubId, active: true } });
   const byMember = new Map(match.participants.map((p) => [p.memberId, p]));
   const people = clubMembers.map((cm) => {
@@ -66,7 +65,6 @@ async function detailFor(req: Request, matchId: string) {
       confirmedAt: p?.confirmedAt ?? null,
     };
   });
-  // Ex-membros que participaram continuam no histórico da partida.
   for (const p of match.participants) {
     if (!clubMembers.some((cm) => cm.id === p.memberId)) {
       people.push({
@@ -149,7 +147,6 @@ async function detailFor(req: Request, matchId: string) {
 }
 
 async function notify(matchId: string) {
-  // Publica o estado atualizado (sem dados pessoais) para quem acompanha.
   const match = await prisma.match.findUnique({ where: { id: matchId }, include: { events: true } });
   if (!match) return;
   publish(matchChannel(matchId), "update", {
@@ -163,7 +160,6 @@ matchesRouter.get("/:matchId", async (req, res) => {
   res.json(await detailFor(req, String(req.params.matchId)));
 });
 
-// RF18
 matchesRouter.patch("/:matchId", async (req, res) => {
   const { match, member } = await matchAccess(req, String(req.params.matchId));
   assertCan(member, "matches.manage");
@@ -184,8 +180,6 @@ matchesRouter.post("/:matchId/cancel", async (req, res) => {
   await notify(match.id);
   res.json(await detailFor(req, match.id));
 });
-
-// ---------------------------------------------------------------- Presença (RF21, RF26)
 
 matchesRouter.post("/:matchId/attendance", async (req, res) => {
   const { match, member } = await matchAccess(req, String(req.params.matchId));
@@ -218,8 +212,6 @@ async function applyPresence(matchId: string, memberId: string, status: string, 
     }
   }
 }
-
-// ---------------------------------------------------------------- Times (RF33-RF36)
 
 matchesRouter.post("/:matchId/teams/draw", async (req, res) => {
   const { match, member } = await matchAccess(req, String(req.params.matchId));
@@ -257,8 +249,6 @@ matchesRouter.put("/:matchId/teams/:memberId", async (req, res) => {
   await prisma.matchParticipant.update({ where: { id: p.id }, data: { team } });
   res.json(await detailFor(req, match.id));
 });
-
-// ---------------------------------------------------------------- Pagamentos (RF27-RF32)
 
 matchesRouter.post("/:matchId/payment/charge", async (req, res) => {
   const { match, member } = await matchAccess(req, String(req.params.matchId));
@@ -311,8 +301,6 @@ matchesRouter.post("/:matchId/payments/sync", async (req, res) => {
   res.json({ ...result, match: await detailFor(req, match.id) });
 });
 
-// ---------------------------------------------------------------- Bot (RF25)
-
 matchesRouter.post("/:matchId/broadcast", async (req, res) => {
   const { match, member } = await matchAccess(req, String(req.params.matchId));
   assertCan(member, "matches.manage");
@@ -320,8 +308,6 @@ matchesRouter.post("/:matchId/broadcast", async (req, res) => {
   const result = kind === "invite" ? await broadcastMatchInvite(match.id) : await broadcastPaymentReminder(match.id);
   res.json(result);
 });
-
-// ---------------------------------------------------------------- Ao vivo (RF37-RF42)
 
 async function liveGuard(req: Request) {
   const access = await matchAccess(req, String(req.params.matchId));
@@ -406,8 +392,6 @@ matchesRouter.delete("/:matchId/events/:eventId", async (req, res) => {
   await notify(match.id);
   res.json(await detailFor(req, match.id));
 });
-
-// ---------------------------------------------------------------- Mural da partida (RF46)
 
 matchesRouter.get("/:matchId/wall", async (req, res) => {
   const { match } = await matchAccess(req, String(req.params.matchId));

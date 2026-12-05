@@ -1,6 +1,5 @@
 import type { Match, MatchEvent, MatchParticipant } from "@prisma/client";
 
-/** Tempo de jogo em segundos, considerando se o cronômetro está rodando. */
 export function elapsedSeconds(m: Pick<Match, "elapsedSec" | "runningSince">, now = new Date()): number {
   const running = m.runningSince ? Math.floor((now.getTime() - m.runningSince.getTime()) / 1000) : 0;
   return m.elapsedSec + Math.max(0, running);

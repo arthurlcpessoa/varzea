@@ -3,8 +3,6 @@ import { useNavigate } from "react-router-dom";
 import { Icon, type IconName } from "./Icon";
 import { initials } from "../lib/format";
 
-// ---------------------------------------------------------------- Toasts
-
 type Toast = { id: number; text: string; tone: "ok" | "error" };
 const ToastContext = createContext<(text: string, tone?: Toast["tone"]) => void>(() => {});
 
@@ -31,8 +29,6 @@ export function ToastProvider({ children }: { children: ReactNode }) {
 }
 
 export const useToast = () => useContext(ToastContext);
-
-// ---------------------------------------------------------------- Layout helpers
 
 export function Sheet({
   title,

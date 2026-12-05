@@ -1,12 +1,8 @@
-// Geração do "Pix copia e cola" (BR Code estático, padrão EMV do Banco Central).
-// Permite cobrar sem depender de API bancária: o jogador paga pela chave do
-// clube e o txid identifica a cobrança na conferência.
-
 function field(id: string, value: string): string {
   return `${id}${String(value.length).padStart(2, "0")}${value}`;
 }
 
-/** CRC16-CCITT (polinômio 0x1021, valor inicial 0xFFFF), exigido pelo BR Code. */
+// CRC16-CCITT (polinômio 0x1021, inicial 0xFFFF)
 export function crc16(payload: string): string {
   let crc = 0xffff;
   for (const byte of Buffer.from(payload, "utf8")) {
@@ -19,7 +15,6 @@ export function crc16(payload: string): string {
   return crc.toString(16).toUpperCase().padStart(4, "0");
 }
 
-/** Remove acentos e caracteres fora do conjunto aceito pelo BR Code. */
 function sanitize(value: string, max: number): string {
   return value
     .normalize("NFD")

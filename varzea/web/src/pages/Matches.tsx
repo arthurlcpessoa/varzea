@@ -121,7 +121,7 @@ function ClubMatches() {
   );
 }
 
-// ---------------------------------------------------------------- Criar / editar
+/* Criar / editar */
 
 export function MatchFormPage() {
   const { id } = useParams();

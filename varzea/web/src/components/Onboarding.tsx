@@ -7,13 +7,6 @@ import { todayLabel } from "../lib/format";
 import { useLoad } from "../lib/hooks";
 import type { Club } from "../lib/types";
 
-/**
- * Telas de primeiro acesso: o usuário acabou de criar a conta e ainda não
- * participa de nenhum clube. Em vez de dados vazios, mostramos chamadas para
- * criar o primeiro clube ou entrar com um código de convite.
- */
-
-/** Cartão de destaque com as duas saídas: criar clube ou usar convite. */
 export function NoClubCard({
   eyebrow = "COMECE POR AQUI",
   title = "Crie seu primeiro clube",
@@ -44,7 +37,6 @@ export function NoClubCard({
   );
 }
 
-/** Início para quem ainda não tem clube. */
 export function NoClubHome() {
   const { user } = useAuth();
   const navigate = useNavigate();
@@ -148,11 +140,6 @@ const dismiss = (clubId: string) => {
   }
 };
 
-/**
- * Checklist para quem organiza um clube recém-criado: convidar jogadores,
- * marcar a primeira partida e cadastrar a chave Pix. Some quando tudo estiver
- * feito ou quando o usuário dispensar.
- */
 export function FirstSteps({ clubId }: { clubId: string }) {
   const { can } = useAuth();
   const navigate = useNavigate();

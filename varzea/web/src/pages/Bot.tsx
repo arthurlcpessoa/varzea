@@ -110,7 +110,6 @@ export function BotPage() {
   );
 }
 
-/** Simula conversas com o bot como se viessem do WhatsApp de um jogador. */
 function Simulator({ clubId }: { clubId: string }) {
   const members = useLoad(() => get<Member[]>(`/clubs/${clubId}/members`), [clubId]);
   const [phone, setPhone] = useState("");

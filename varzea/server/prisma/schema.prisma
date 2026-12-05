@@ -1,13 +1,4 @@
-// Modelo de dados da plataforma Várzea.
-//
-// O banco é PostgreSQL e as tabelas são criadas pelo script ../database/ddl.sql
-// (o mesmo entregue na Avaliação 2 de Banco de Dados). NÃO use "prisma db push"
-// nem "prisma migrate": eles tentariam recriar o banco do jeito do Prisma.
-//
-// Os nomes dos modelos e campos continuam em inglês (como o código usa) e o
-// @map / @@map traduz para os nomes reais em português do banco.
-// Os CHECKs (status, papéis, faixas de valores) ficam no banco; o código valida
-// os mesmos valores em src/lib/domain.ts.
+// Mapeamento Prisma para as tabelas definidas em ../database/ddl.sql
 
 datasource db {
   provider = "postgresql"
@@ -18,7 +9,6 @@ generator client {
   provider = "prisma-client-js"
 }
 
-/// Conta de acesso à plataforma (RN01, RF01).
 model User {
   id           String   @id @default(cuid()) @map("id_usuario")
   name         String   @map("nome")
@@ -35,7 +25,6 @@ model User {
   @@map("usuario")
 }
 
-/// Token de recuperação de acesso (RF04). Guardamos apenas o hash do token.
 model PasswordReset {
   id        String    @id @default(cuid()) @map("id_recuperacao")
   userId    String    @map("id_usuario")
@@ -54,9 +43,7 @@ model Club {
   name      String   @map("nome")
   city      String?  @map("cidade")
   state     String?  @map("uf")
-  /// Chave Pix do clube, usada para gerar o "Pix copia e cola" das partidas.
   pixKey    String?  @map("chave_pix")
-  /// Nome do recebedor exibido no Pix.
   pixName   String?  @map("nome_recebedor_pix")
   createdAt DateTime @default(now()) @map("data_criacao") @db.Timestamptz(3)
 
@@ -70,8 +57,6 @@ model Club {
   @@map("clube")
 }
 
-/// Participante de um clube. Pode estar ou não vinculado a uma conta (userId),
-/// permitindo cadastrar jogadores que ainda não usam o painel (RN07, RF10).
 model ClubMember {
   id           String   @id @default(cuid()) @map("id_membro")
   clubId       String   @map("id_clube")
@@ -79,14 +64,10 @@ model ClubMember {
   name         String   @map("nome")
   nickname     String?  @map("apelido")
   phone        String?  @map("telefone")
-  /// DIRETORIA | COMISSAO | JOGADOR
   role         String   @default("JOGADOR") @map("papel")
-  /// GOLEIRO | DEFESA | MEIO | ATAQUE
   position     String?  @map("posicao")
   isGoalkeeper Boolean  @default(false) @map("goleiro")
-  /// Nível técnico de 1 a 5, usado no equilíbrio do sorteio (RF36).
   skill        Int      @default(3) @map("nivel")
-  /// Remoção lógica: retira o acesso ao clube sem apagar a conta (RN20).
   active       Boolean  @default(true) @map("ativo")
   createdAt    DateTime @default(now()) @map("data_cadastro") @db.Timestamptz(3)
 
@@ -101,14 +82,12 @@ model ClubMember {
   @@map("membro_clube")
 }
 
-/// Convite para entrar em um clube por código (RF10).
 model Invite {
   id          String   @id @default(cuid()) @map("id_convite")
   clubId      String   @map("id_clube")
   code        String   @unique @map("codigo")
   role        String   @default("JOGADOR") @map("papel")
   expiresAt   DateTime @map("expira_em") @db.Timestamptz(3)
-  /// Membro que criou o convite (FK no banco: fk_convite_membro).
   createdById String   @map("id_criado_por")
   createdAt   DateTime @default(now()) @map("data_criacao") @db.Timestamptz(3)
 
@@ -117,28 +96,22 @@ model Invite {
   @@map("convite")
 }
 
-/// Partida de um clube (RN09, RF16-RF21).
 model Match {
-  id          String   @id @default(cuid()) @map("id_partida")
-  clubId      String   @map("id_clube")
-  title       String   @map("titulo")
-  startsAt    DateTime @map("data_hora") @db.Timestamptz(3)
-  durationMin Int      @default(90) @map("duracao_min")
-  location    String   @map("local")
-  maxPlayers  Int      @default(20) @map("max_jogadores")
-  /// Valor por jogador em centavos (0 = gratuita).
-  priceCents  Int      @default(0) @map("preco_centavos")
-  notes       String?  @map("observacoes")
-  /// SCHEDULED | LIVE | FINISHED | CANCELED
-  status      String   @default("SCHEDULED")
-
-  // Cronômetro (RF37-RF39): tempo acumulado + instante em que voltou a correr.
+  id           String    @id @default(cuid()) @map("id_partida")
+  clubId       String    @map("id_clube")
+  title        String    @map("titulo")
+  startsAt     DateTime  @map("data_hora") @db.Timestamptz(3)
+  durationMin  Int       @default(90) @map("duracao_min")
+  location     String    @map("local")
+  maxPlayers   Int       @default(20) @map("max_jogadores")
+  priceCents   Int       @default(0) @map("preco_centavos")
+  notes        String?   @map("observacoes")
+  status       String    @default("SCHEDULED")
   elapsedSec   Int       @default(0) @map("tempo_decorrido_seg")
   runningSince DateTime? @map("rodando_desde") @db.Timestamptz(3)
   period       Int       @default(1) @map("periodo")
-
-  createdAt DateTime @default(now()) @map("data_criacao") @db.Timestamptz(3)
-  updatedAt DateTime @updatedAt @map("data_atualizacao") @db.Timestamptz(3)
+  createdAt    DateTime  @default(now()) @map("data_criacao") @db.Timestamptz(3)
+  updatedAt    DateTime  @updatedAt @map("data_atualizacao") @db.Timestamptz(3)
 
   club          Club               @relation(fields: [clubId], references: [id], onDelete: Restrict)
   participants  MatchParticipant[]
@@ -148,16 +121,12 @@ model Match {
   @@map("partida")
 }
 
-/// Situação de um jogador numa partida: presença, pagamento e time (RN10, RN11, RN14).
 model MatchParticipant {
   id            String    @id @default(cuid()) @map("id_inscricao")
   matchId       String    @map("id_partida")
   memberId      String    @map("id_membro")
-  /// CONFIRMED | PENDING | DECLINED | WAITLIST
   status        String    @default("PENDING") @map("status_presenca")
-  /// PENDING | PAID | EXEMPT
   paymentStatus String    @default("PENDING") @map("status_pagamento")
-  /// A | B | null
   team          String?   @map("equipe")
   confirmedAt   DateTime? @map("confirmado_em") @db.Timestamptz(3)
   createdAt     DateTime  @default(now()) @map("data_criacao") @db.Timestamptz(3)
@@ -171,19 +140,14 @@ model MatchParticipant {
   @@map("inscricao")
 }
 
-/// Histórico de cobranças/pagamentos de um participante (RF29-RF32).
 model Payment {
   id            String    @id @default(cuid()) @map("id_pagamento")
   participantId String    @map("id_inscricao")
   amountCents   Int       @map("valor_centavos")
-  /// Identificador da transação Pix (txid) usado na conferência.
   txid          String    @unique
-  /// "Pix copia e cola" entregue ao jogador.
   copyPaste     String?   @map("pix_copia_cola")
-  /// PENDING | CONFIRMED | CANCELED
   status        String    @default("PENDING")
   provider      String    @map("provedor")
-  /// Quem confirmou (memberId) quando a conferência é manual (FK no banco: fk_pagamento_membro).
   verifiedById  String?   @map("id_conferido_por")
   verifiedAt    DateTime? @map("conferido_em") @db.Timestamptz(3)
   createdAt     DateTime  @default(now()) @map("data_criacao") @db.Timestamptz(3)
@@ -193,16 +157,13 @@ model Payment {
   @@map("pagamento")
 }
 
-/// Lances da partida: gols com autor e assistência (RF40, RF41).
 model MatchEvent {
   id        String   @id @default(cuid()) @map("id_lance")
   matchId   String   @map("id_partida")
-  /// GOAL
   type      String   @default("GOAL") @map("tipo")
   team      String   @map("equipe")
   scorerId  String?  @map("id_autor")
   assistId  String?  @map("id_assistente")
-  /// Segundo de jogo em que o lance aconteceu.
   second    Int      @map("segundo")
   createdAt DateTime @default(now()) @map("data_criacao") @db.Timestamptz(3)
 
@@ -213,7 +174,6 @@ model MatchEvent {
   @@map("lance")
 }
 
-/// Avisos do clube e mensagens no mural da partida (RF46, RF47).
 model Announcement {
   id        String   @id @default(cuid()) @map("id_aviso")
   clubId    String   @map("id_clube")
@@ -229,18 +189,12 @@ model Announcement {
   @@map("aviso")
 }
 
-/// Configuração do PELA-BOT / VarzIA por clube (RF22).
-/// Entidade fraca: a chave primária é o próprio id do clube (relação 1:1).
 model BotConfig {
   clubId              String  @id @map("id_clube")
   enabled             Boolean @default(true) @map("ativo")
-  /// Identificador do grupo/número no provedor de WhatsApp.
   whatsappGroup       String? @map("grupo_whatsapp")
-  /// Quantas horas antes da partida o bot envia o convite de confirmação.
   inviteHoursBefore   Int     @default(48) @map("horas_convite")
-  /// Quantas horas antes o bot cobra quem ainda não pagou.
   reminderHoursBefore Int     @default(6) @map("horas_lembrete")
-  /// Libera vaga automaticamente quando alguém desiste (lista de espera).
   autoPromoteWaitlist Boolean @default(true) @map("promover_espera")
   welcomeMessage      String  @default("Fala, galera! Sou a VarzIA, assistente do clube. Responda VOU para confirmar presença ou AJUDA para ver os comandos.") @map("mensagem_boas_vindas")
 
@@ -249,11 +203,9 @@ model BotConfig {
   @@map("config_bot")
 }
 
-/// Registro das mensagens trocadas pelo bot (auditoria e simulador).
 model BotMessage {
   id        String   @id @default(cuid()) @map("id_mensagem")
   clubId    String   @map("id_clube")
-  /// IN | OUT
   direction String   @map("direcao")
   phone     String   @map("telefone")
   body      String   @map("texto")

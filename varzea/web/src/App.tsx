@@ -35,13 +35,11 @@ function RequireAuth() {
   return <Outlet />;
 }
 
-/** Bloqueia telas administrativas para quem não tem permissão (RF15). */
 function RequirePermission({ permission, children }: { permission: Permission; children: ReactNode }) {
   const { can } = useAuth();
   return can(permission) ? <>{children}</> : <Navigate to="/" replace />;
 }
 
-/** Telas que só fazem sentido dentro de um clube (ex.: link direto de partida). */
 function RequireClub() {
   const { club } = useAuth();
   return club ? <Outlet /> : <Navigate to="/" replace />;

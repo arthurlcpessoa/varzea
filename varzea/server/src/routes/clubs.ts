@@ -22,7 +22,6 @@ const clubSchema = z.object({
   pixName: z.string().trim().max(25).nullish(),
 });
 
-// RF06 — clubes do usuário
 clubsRouter.get("/", async (req, res) => {
   const memberships = await prisma.clubMember.findMany({
     where: { userId: userId(req), active: true },
@@ -34,8 +33,6 @@ clubsRouter.get("/", async (req, res) => {
   );
 });
 
-// RN03 / RF05 — criação de clube; o criador vira diretoria.
-// Decisão inicial para o ponto pendente nº 2: um usuário pode criar mais de um clube.
 clubsRouter.post("/", async (req, res) => {
   const data = parse(clubSchema, req.body);
   const user = await prisma.user.findUniqueOrThrow({ where: { id: userId(req) } });
@@ -61,7 +58,6 @@ clubsRouter.post("/", async (req, res) => {
   res.status(201).json(club);
 });
 
-// Entrar em um clube por convite (RF10)
 clubsRouter.post("/join", async (req, res) => {
   const { code } = parse(z.object({ code: z.string().trim().toUpperCase() }), req.body);
   const invite = await prisma.invite.findUnique({ where: { code } });
@@ -72,7 +68,6 @@ clubsRouter.post("/join", async (req, res) => {
     where: { clubId: invite.clubId, OR: [{ userId: user.id }, ...(user.phone ? [{ phone: user.phone }] : [])] },
   });
   if (existing) {
-    // Reativa ou vincula um jogador já cadastrado pela organização com o mesmo telefone.
     await prisma.clubMember.update({
       where: { id: existing.id },
       data: { userId: user.id, active: true, role: existing.active ? existing.role : invite.role },
@@ -95,7 +90,6 @@ clubsRouter.post("/join", async (req, res) => {
 
 clubsRouter.use("/:clubId", clubAccess);
 
-// RF07 — página do clube
 clubsRouter.get("/:clubId", async (req, res) => {
   const member = req.member!;
   const club = await prisma.club.findUniqueOrThrow({ where: { id: member.clubId } });
@@ -113,7 +107,6 @@ clubsRouter.get("/:clubId", async (req, res) => {
   });
 });
 
-// RF08
 clubsRouter.patch("/:clubId", requirePermission("club.update"), async (req, res) => {
   const data = parse(clubSchema.partial(), req.body);
   const club = await prisma.club.update({
@@ -122,8 +115,6 @@ clubsRouter.patch("/:clubId", requirePermission("club.update"), async (req, res)
   });
   res.json(club);
 });
-
-// ---------------------------------------------------------------- Membros
 
 const memberSchema = z.object({
   name: z.string().trim().min(2, "informe o nome").max(60),
@@ -135,7 +126,6 @@ const memberSchema = z.object({
   skill: z.number().int().min(1).max(5).optional(),
 });
 
-// RF09 — telefone só é exibido para quem gerencia jogadores (LGPD, RNF07/RNF09).
 clubsRouter.get("/:clubId/members", async (req, res) => {
   const viewer = req.member!;
   const showPrivate = can(viewer.role, "members.edit");
@@ -161,7 +151,6 @@ clubsRouter.get("/:clubId/members", async (req, res) => {
   );
 });
 
-// RF10/RN06/RN07 — cadastro direto de jogador (com ou sem conta)
 clubsRouter.post("/:clubId/members", requirePermission("members.add"), async (req, res) => {
   const data = parse(memberSchema, req.body);
   if (data.role && data.role !== "JOGADOR") assertCan(req.member!, "members.assignRole");
@@ -183,7 +172,6 @@ clubsRouter.post("/:clubId/members", requirePermission("members.add"), async (re
   res.status(201).json(member);
 });
 
-// RF11/RF12/RF14
 clubsRouter.patch("/:clubId/members/:memberId", async (req, res) => {
   const editor = req.member!;
   const target = await prisma.clubMember.findFirst({
@@ -194,7 +182,6 @@ clubsRouter.patch("/:clubId/members/:memberId", async (req, res) => {
 
   const isSelf = target.id === editor.id;
   if (!isSelf) assertCan(editor, "members.edit");
-  // O próprio jogador pode editar apelido, telefone e posição — não nível ou função.
   if (isSelf && !can(editor.role, "members.edit") && (data.skill !== undefined || data.name !== undefined)) {
     throw forbidden("Você só pode alterar apelido, telefone e posição.");
   }
@@ -221,7 +208,6 @@ async function assertNotLastBoard(clubId: string, memberId: string) {
   if (others === 0) throw badRequest("O clube precisa de pelo menos uma pessoa na diretoria.");
 }
 
-// RF13/RN20 — remoção lógica: tira o acesso ao clube sem apagar a conta.
 clubsRouter.delete("/:clubId/members/:memberId", requirePermission("members.remove"), async (req, res) => {
   const target = await prisma.clubMember.findFirst({
     where: { id: String(req.params.memberId), clubId: req.member!.clubId, active: true },
@@ -232,7 +218,6 @@ clubsRouter.delete("/:clubId/members/:memberId", requirePermission("members.remo
   res.status(204).end();
 });
 
-// Convites por código
 clubsRouter.post("/:clubId/invites", requirePermission("invites.create"), async (req, res) => {
   const { role } = parse(z.object({ role: z.enum(ROLES).default("JOGADOR") }), req.body ?? {});
   if (role !== "JOGADOR") assertCan(req.member!, "members.assignRole");
@@ -247,8 +232,6 @@ clubsRouter.post("/:clubId/invites", requirePermission("invites.create"), async 
   });
   res.status(201).json({ code: invite.code, role: invite.role, expiresAt: invite.expiresAt, url: `${config.appUrl}/convite/${invite.code}` });
 });
-
-// ---------------------------------------------------------------- Partidas
 
 const matchSchema = z.object({
   title: z.string().trim().min(2, "informe um nome").max(60),
@@ -278,14 +261,11 @@ clubsRouter.get("/:clubId/matches", async (req, res) => {
   res.json(matches.map((m) => serializeMatchSummary(m, req.member!.id)));
 });
 
-// RF16
 clubsRouter.post("/:clubId/matches", requirePermission("matches.manage"), async (req, res) => {
   const data = parse(matchSchema, req.body);
   const match = await prisma.match.create({ data: { ...data, notes: data.notes || null, clubId: req.member!.clubId } });
   res.status(201).json(match);
 });
-
-// ---------------------------------------------------------------- Estatísticas (RF43, RF44)
 
 clubsRouter.get("/:clubId/stats", async (req, res) => {
   const clubId = req.member!.clubId;
@@ -331,8 +311,6 @@ clubsRouter.get("/:clubId/stats", async (req, res) => {
   });
 });
 
-// ---------------------------------------------------------------- Avisos (RF47)
-
 clubsRouter.get("/:clubId/announcements", async (req, res) => {
   const items = await prisma.announcement.findMany({
     where: { clubId: req.member!.clubId, matchId: null },
@@ -350,8 +328,6 @@ clubsRouter.post("/:clubId/announcements", requirePermission("announcements.post
   });
   res.status(201).json(item);
 });
-
-// ---------------------------------------------------------------- Atividade recente
 
 clubsRouter.get("/:clubId/activity", async (req, res) => {
   const clubId = req.member!.clubId;
@@ -387,8 +363,6 @@ clubsRouter.get("/:clubId/activity", async (req, res) => {
     .slice(0, 8);
   res.json(items);
 });
-
-// ---------------------------------------------------------------- Financeiro (RF29-RF31)
 
 clubsRouter.get("/:clubId/finance", requirePermission("payments.manage"), async (req, res) => {
   const clubId = req.member!.clubId;
@@ -431,8 +405,6 @@ clubsRouter.get("/:clubId/finance", requirePermission("payments.manage"), async 
   });
 });
 
-// ---------------------------------------------------------------- PELA-BOT (RF22)
-
 const botSchema = z.object({
   enabled: z.boolean(),
   whatsappGroup: z.string().trim().max(60).nullish(),
@@ -464,7 +436,6 @@ clubsRouter.get("/:clubId/bot/messages", requirePermission("bot.configure"), asy
   res.json(messages.reverse());
 });
 
-// Simulador: permite testar o bot pelo painel, como se a mensagem viesse do WhatsApp.
 clubsRouter.post("/:clubId/bot/simulate", requirePermission("bot.configure"), async (req, res) => {
   const { phone, text } = parse(z.object({ phone: z.string().min(8), text: z.string().min(1).max(500) }), req.body);
   const reply = await handleIncomingMessage(req.member!.clubId, phone, text);

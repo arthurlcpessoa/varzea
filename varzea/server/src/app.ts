@@ -27,7 +27,6 @@ export function createApp() {
 
   app.use("/api", (_req, _res, next) => next(notFound("Rota")));
 
-  // Em produção, a própria API serve o painel web compilado (web/dist).
   const webDist = path.resolve(path.dirname(fileURLToPath(import.meta.url)), "../../web/dist");
   if (process.env.NODE_ENV === "production" && fs.existsSync(webDist)) {
     app.use(

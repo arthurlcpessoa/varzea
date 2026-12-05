@@ -15,7 +15,6 @@ declare global {
   }
 }
 
-/** Exige um token JWT válido (RN02). */
 export function requireAuth(req: Request, _res: Response, next: NextFunction) {
   const header = req.headers.authorization ?? "";
   const token = header.startsWith("Bearer ") ? header.slice(7) : undefined;
@@ -31,17 +30,12 @@ export function userId(req: Request): string {
   return req.userId;
 }
 
-/**
- * Busca o vínculo ativo do usuário com o clube. Se não houver, responde 404 —
- * sem revelar se o clube existe — garantindo o isolamento entre clubes (RN19).
- */
 export async function membershipOf(uid: string, clubId: string): Promise<ClubMember> {
   const member = await prisma.clubMember.findFirst({ where: { clubId, userId: uid, active: true } });
   if (!member) throw notFound("Clube");
   return member;
 }
 
-/** Middleware para rotas com :clubId — carrega req.member. */
 export async function clubAccess(req: Request, _res: Response, next: NextFunction) {
   req.member = await membershipOf(userId(req), String(req.params.clubId));
   next();
@@ -59,7 +53,6 @@ export function assertCan(member: ClubMember, permission: Permission) {
   if (!can(member.role, permission)) throw forbidden();
 }
 
-/** Carrega uma partida e o vínculo do usuário com o clube dela. */
 export async function matchAccess(req: Request, matchId: string): Promise<{ match: Match; member: ClubMember }> {
   const match = await prisma.match.findUnique({ where: { id: matchId } });
   if (!match) throw notFound("Partida");

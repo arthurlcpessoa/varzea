@@ -9,9 +9,6 @@ import { permissionsFor } from "../lib/domain.js";
 
 export const authRouter = Router();
 
-// Decisão inicial para o ponto pendente nº 1: nome, e-mail e senha são
-// obrigatórios; apelido e telefone são opcionais (o telefone é necessário
-// apenas para interagir com o PELA-BOT).
 const registerSchema = z.object({
   name: z.string().trim().min(2, "informe seu nome"),
   nickname: z.string().trim().max(30).optional().nullable(),
@@ -56,9 +53,6 @@ authRouter.post("/login", async (req, res) => {
   res.json({ token: signToken(user.id), user: publicUser(user) });
 });
 
-// Recuperação de acesso (RF04). A resposta é sempre a mesma para não revelar
-// quais e-mails têm conta. Sem serviço de e-mail configurado, o link é exibido
-// apenas em desenvolvimento (devResetUrl).
 authRouter.post("/forgot", async (req, res) => {
   const { email } = parse(z.object({ email: z.string().trim().toLowerCase() }), req.body);
   const user = await prisma.user.findUnique({ where: { email } });
@@ -70,7 +64,6 @@ authRouter.post("/forgot", async (req, res) => {
     });
     const url = `${config.appUrl}/redefinir-senha?token=${token}`;
     if (!config.isProduction) devResetUrl = url;
-    // TODO: enviar `url` por e-mail quando houver provedor configurado.
   }
   res.json({ ok: true, message: "Se o e-mail estiver cadastrado, enviaremos as instruções.", devResetUrl });
 });
@@ -126,7 +119,6 @@ authRouter.patch("/me", requireAuth, async (req, res) => {
     where: { id: uid },
     data: { name: data.name, nickname: data.nickname, phone },
   });
-  // Mantém os dados de jogador dos clubes em sincronia com o perfil.
   await prisma.clubMember.updateMany({
     where: { userId: uid },
     data: { name: data.name, nickname: data.nickname, phone },

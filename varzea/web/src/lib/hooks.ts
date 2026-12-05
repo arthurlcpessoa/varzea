@@ -1,7 +1,6 @@
 import { useCallback, useEffect, useRef, useState } from "react";
 import { ApiError } from "./api";
 
-/** Carrega dados assíncronos com estados de carregamento/erro e recarga manual. */
 export function useLoad<T>(loader: () => Promise<T>, deps: unknown[]) {
   const [data, setData] = useState<T | null>(null);
   const [error, setError] = useState<string | null>(null);
@@ -32,7 +31,6 @@ export function useLoad<T>(loader: () => Promise<T>, deps: unknown[]) {
   return { data, setData, error, loading, reload };
 }
 
-/** Executa uma ação, expondo "ocupado" e mensagem de erro amigável (RNF15). */
 export function useAction() {
   const [busy, setBusy] = useState(false);
   const [error, setError] = useState<string | null>(null);

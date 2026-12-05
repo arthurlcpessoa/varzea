@@ -49,7 +49,6 @@ function BackButton({ onClick }: { onClick: () => void }) {
   );
 }
 
-/** Depois de entrar, aceita um convite pendente (link /convite/:code). */
 async function acceptPendingInvite(refresh: () => Promise<void>, selectClub: (id: string) => void) {
   const code = pendingInvite.get();
   if (!code) return null;
@@ -115,13 +114,6 @@ export function LoginPage() {
   );
 }
 
-/**
- * Cadastro de quem ainda não tem conta (RF01). São duas etapas — dados de
- * jogador e acesso. Depois disso o usuário entra direto no painel, ainda sem
- * clube: as telas mostram chamadas para criar o primeiro clube ou usar um
- * convite (ver components/Onboarding.tsx). Se veio por link de convite, já
- * entra no clube automaticamente.
- */
 export function RegisterPage() {
   const { register, status, refresh, selectClub } = useAuth();
   const navigate = useNavigate();
@@ -237,7 +229,6 @@ function StepHead({ step, total }: { step: number; total: number }) {
   );
 }
 
-/** Criar um clube ou entrar com código de convite. */
 function FirstClub({ onDone, onBack }: { onDone: () => void; onBack: () => void }) {
   const { refresh, selectClub, clubs } = useAuth();
   const toast = useToast();
@@ -313,7 +304,6 @@ function FirstClub({ onDone, onBack }: { onDone: () => void; onBack: () => void 
   );
 }
 
-/** Rota antiga de boas-vindas: o início já mostra o onboarding para quem não tem clube. */
 export function WelcomePage() {
   return <Navigate to="/" replace />;
 }
@@ -322,7 +312,6 @@ export function NewClubPage() {
   const navigate = useNavigate();
   const { clubs } = useAuth();
   const isFirst = clubs.length === 0;
-  // No primeiro clube, volta ao início para ver o checklist de primeiros passos.
   const back = () => ((window.history.state?.idx ?? 0) > 0 ? navigate(-1) : navigate("/"));
   return <FirstClub onBack={back} onDone={() => navigate(isFirst ? "/" : "/clube")} />;
 }
@@ -416,7 +405,6 @@ export function ResetPasswordPage() {
   );
 }
 
-/** Link de convite: entra direto se estiver logado; senão guarda o código. */
 export function InvitePage() {
   const { code = "" } = useParams();
   const { status, refresh, selectClub } = useAuth();

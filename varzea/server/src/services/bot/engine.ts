@@ -1,7 +1,3 @@
-// PELA-BOT / VarzIA — interpreta mensagens recebidas pelo WhatsApp e responde
-// (RF24-RF27). A lógica é independente do provedor: qualquer integração só
-// precisa entregar (clube, telefone, texto) para handleIncomingMessage().
-
 import { prisma } from "../../db.js";
 import { normalizePhone } from "../../lib/security.js";
 import { confirmPresence, declinePresence } from "../attendance.js";
@@ -156,7 +152,6 @@ async function buildReply(clubId: string, phone: string, text: string): Promise<
   }
 }
 
-/** Envia o convite da partida para todos os jogadores com telefone (RF25). */
 export async function broadcastMatchInvite(matchId: string) {
   const match = await prisma.match.findUniqueOrThrow({ where: { id: matchId } });
   const members = await prisma.clubMember.findMany({
@@ -167,7 +162,6 @@ export async function broadcastMatchInvite(matchId: string) {
   return { sent: members.length };
 }
 
-/** Lembra quem confirmou e ainda não pagou. */
 export async function broadcastPaymentReminder(matchId: string) {
   const match = await prisma.match.findUniqueOrThrow({ where: { id: matchId } });
   const pending = await prisma.matchParticipant.findMany({

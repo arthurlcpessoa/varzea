@@ -6,12 +6,6 @@ import { handleIncomingMessage } from "../services/bot/engine.js";
 
 export const botRouter = Router();
 
-/**
- * Webhook genérico do PELA-BOT. O provedor de WhatsApp escolhido deve chamar
- * este endpoint (diretamente ou via um pequeno adaptador) com o telefone e o
- * texto recebidos. Protegido pelo cabeçalho X-Webhook-Secret quando
- * BOT_WEBHOOK_SECRET estiver definido.
- */
 botRouter.post("/webhook/:clubId", async (req, res) => {
   const secret = process.env.BOT_WEBHOOK_SECRET;
   if (secret && req.header("x-webhook-secret") !== secret) {

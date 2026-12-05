@@ -1,12 +1,3 @@
-// Abstração da integração Pix (RF32, RNF20).
-//
-// O ponto pendente nº 4 da documentação ainda não definiu como os pagamentos
-// serão identificados automaticamente. Por isso a conferência é feita através
-// desta interface: hoje usamos o provedor "manual" (BR Code estático + confirmação
-// pela diretoria/comissão no painel). Para automatizar, basta implementar um
-// provedor que consulte a API do PSP escolhido (ex.: Pix Cobrança do banco do
-// clube, Mercado Pago, Asaas, Efí) e registrá-lo em getPixProvider().
-
 import crypto from "node:crypto";
 import { config } from "../../config.js";
 import { buildBrCode } from "./brcode.js";
@@ -27,10 +18,6 @@ export interface PixCharge {
 export interface PixProvider {
   readonly name: string;
   createCharge(input: PixChargeInput): Promise<PixCharge>;
-  /**
-   * Consulta o PSP para saber se a cobrança foi paga. Retorna null quando o
-   * provedor não suporta consulta automática (exige confirmação manual).
-   */
   checkCharge(txid: string): Promise<"PAID" | "PENDING" | null>;
 }
 

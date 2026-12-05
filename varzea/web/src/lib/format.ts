@@ -1,4 +1,4 @@
-const TZ = undefined; // usa o fuso do navegador
+const TZ = undefined;
 
 export const brl = (cents: number) =>
   (cents / 100).toLocaleString("pt-BR", { style: "currency", currency: "BRL" });
@@ -69,7 +69,6 @@ export const ATTENDANCE_LABEL: Record<string, string> = {
   WAITLIST: "Lista de espera",
 };
 
-/** Valor para <input type="datetime-local"> a partir de uma data. */
 export function toLocalInput(date: Date) {
   const pad = (n: number) => String(n).padStart(2, "0");
   return `${date.getFullYear()}-${pad(date.getMonth() + 1)}-${pad(date.getDate())}T${pad(date.getHours())}:${pad(date.getMinutes())}`;

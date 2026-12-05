@@ -1,7 +1,3 @@
-// Atualização em tempo real para quem acompanha a partida (RF45, RNF11),
-// via Server-Sent Events. Implementação em memória: suficiente para uma
-// instância; com várias instâncias, troque por Redis pub/sub.
-
 import type { Response } from "express";
 
 const channels = new Map<string, Set<Response>>();

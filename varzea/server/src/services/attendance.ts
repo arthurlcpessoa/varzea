@@ -1,12 +1,3 @@
-// Confirmação de presença, desistência e lista de espera (RN10, RF19-RF21, RF26).
-//
-// Decisão inicial para o ponto pendente nº 6 (desistências):
-//  - Ao confirmar com a partida cheia, o jogador entra na lista de espera.
-//  - Ao desistir de uma vaga confirmada, o primeiro da lista de espera é
-//    promovido automaticamente (se a opção estiver ativa no bot do clube).
-//  - O pagamento já confirmado é mantido no histórico; o eventual reembolso ou
-//    crédito fica a critério da diretoria.
-
 import { prisma } from "../db.js";
 import { badRequest, notFound } from "../lib/http.js";
 
@@ -77,7 +68,6 @@ export async function declinePresence(matchId: string, memberId: string): Promis
   });
 }
 
-/** Volta o jogador para "pendente" (sem resposta). Usado pela organização. */
 export async function resetPresence(matchId: string, memberId: string): Promise<AttendanceResult> {
   await getOpenMatch(matchId);
   await prisma.matchParticipant.upsert({

@@ -1,7 +1,6 @@
 import type { ErrorRequestHandler } from "express";
 import { ZodError, type ZodType } from "zod";
 
-/** Erro com status HTTP e mensagem clara para o usuário (RNF15). */
 export class HttpError extends Error {
   constructor(
     public status: number,
@@ -42,7 +41,6 @@ export const errorHandler: ErrorRequestHandler = (err, _req, res, _next) => {
     res.status(400).json({ error: "JSON inválido no corpo da requisição.", code: "BAD_JSON" });
     return;
   }
-  // Violação de unicidade do Prisma (evita registros duplicados — RNF13).
   if (err?.code === "P2002") {
     res.status(409).json({ error: "Já existe um registro com esses dados.", code: "DUPLICATE" });
     return;

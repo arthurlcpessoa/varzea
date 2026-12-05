@@ -1,5 +1,3 @@
-// Cliente HTTP da API do Várzea.
-
 const TOKEN_KEY = "varzea.token";
 
 export function getToken(): string | null {
