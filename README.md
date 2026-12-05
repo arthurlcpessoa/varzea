@@ -1,289 +1,219 @@
-Várzea ⚽
+# ⚽ Várzea
 
-Plataforma de gestão de futebol amador. Equipe 5 · CESAR School · Projetos 4 · 2026.2
+> **Pelada cheia e paga, sem correr atrás de ninguém.**  
+> Plataforma de gestão de futebol amador com painel web e assistente no WhatsApp (**VarzIA**).  
+> *Equipe 5 · Sistemas de Informação · CESAR School · 2026.2*
 
-A Várzea tira do organizador da pelada o trabalho manual: confirmar presença, cobrar e conferir Pix, montar os times e acompanhar a partida. É formada por um painel web (celular e computador) e pela VarzIA (PELA-BOT), o assistente de WhatsApp dos jogadores.
+---
 
-Estado atual: MVP funcional. O WhatsApp roda em modo simulado e a conferência do Pix é manual. Veja Limitações atuais.
+## 📖 Sobre o Projeto
 
-Sumário
-Funcionalidades
-Tecnologias
-Como rodar com Docker
-Como rodar para desenvolver
-Variáveis de ambiente
-Banco de dados
-Estrutura do projeto
-Permissões
-VarzIA
-API
-Decisões em aberto
-Limitações atuais
-Equipe
-Funcionalidades
-Área	O que faz	Requisitos
-Conta	Cadastro, login, sair e recuperação de senha	RF01–RF04, RN01, RN02, RNF05
-Clubes	Criar clube, convidar por link ou código, participar de vários	RF05–RF10, RN03, RN04
-Elenco	Nome, apelido, telefone, posição, goleiro, nível técnico e função	RF11–RF14, RN06, RN07
-Acesso	Permissões por função e isolamento entre clubes	RF15, RN05, RN19, RNF06
-Remoção	Tira a pessoa do clube sem apagar a conta	RF13, RN20
-Partidas	Criar, editar, cancelar, definir vagas e valor	RF16–RF20, RN09
-Presença	Lista de espera com promoção automática	RF19, RF21, RN10
-Pagamentos	Pix copia e cola por jogador, conferência e histórico	RF27–RF32, RN11, RN12
-Times	Sorteio equilibrado (goleiros, posições, nível) e ajuste manual	RF33–RF36, RN13, RN14
-Ao vivo	Cronômetro, pausa, tempos, gols e assistências	RF37–RF42, RN15, RN16
-Tempo real	Quem acompanha a partida recebe atualizações (SSE)	RF45, RNF11
-Estatísticas	Artilharia, assistências, jogos e resultados	RF43, RF44, RN18
-Comunicação	Mural da partida e avisos do clube	RF46, RF47
-VarzIA	Convite, confirmação, Pix, lista e lembrete de pagamento	RF22–RF28
-Interface	Layout responsivo (celular, tablet e computador)	RNF03, RNF04
+A **Várzea** é uma plataforma criada para tirar do organizador de futebol amador ("pelada") todo o trabalho manual que se repete toda semana: montar lista no WhatsApp, cobrar cada jogador, conferir comprovantes de Pix um por um, sortear times e registrar o jogo.
 
-O visual do painel parte do protótipo feito no Figma Make. As regras seguem a Documentação de Requisitos v1.0.
+O sistema combina um **painel web responsivo** (celular, tablet e computador) com a **VarzIA**, assistente que interage com os jogadores diretamente pelo WhatsApp, garantindo lista fechada, controle financeiro transparente e histórico completo de partidas e estatísticas.
 
-Tecnologias
-Camada	Tecnologias
-Painel web	React 19, React Router, Vite, Tailwind CSS 4, TypeScript
-API	Node.js, Express 5, Zod, JWT, bcrypt, Helmet, TypeScript
-Banco	PostgreSQL, acessado pelo Prisma
-Testes	Vitest e Supertest
-Infraestrutura	Docker e Docker Compose
+---
 
-O repositório usa npm workspaces: server/ (API) e web/ (painel).
+## 🎯 Problema
 
-Todos os comandos deste README são executados dentro da pasta varzea/.
+Em pesquisa de descoberta realizada pela equipe com **77 participantes** (sendo **33 organizadores** de peladas fixas), ficaram claras as principais dores de quem organiza e de quem joga:
 
-bash
+### Para quem organiza
+* **76%** sofrem com jogadores que confirmam presença e desistem na véspera — a dor mais citada;
+* **91%** controlam os pagamentos manualmente (na conversa do WhatsApp, no extrato bancário ou em planilhas);
+* **59%** já precisaram tirar dinheiro do próprio bolso para cobrir faltas ou calotes.
+
+### Para quem joga
+* **47%** se incomodam com falta de jogadores na hora do jogo;
+* **44%** reclamam de times mal divididos e desequilibrados;
+* **42%** muitas vezes nem sabem com antecedência se a pelada vai acontecer.
+
+---
+
+## 💡 Solução
+
+A Várzea integra todo o fluxo da pelada em um único ecossistema, do convite ao placar final:
+
+1. **VarzIA no WhatsApp** — convida o elenco, organiza a lista de presença, envia cobranças e libera vagas automaticamente para a lista de espera.
+2. **Pix integrado à lista** — gera um Pix copia e cola individual por jogador (`BR Code` padrão Banco Central) com identificador único (`txid`) para facilitar a conferência.
+3. **Sistema Várzea** — sorteia times equilibrados por goleiro, posição e nível técnico, acompanha o jogo ao vivo com cronômetro e placar em tempo real e registra estatísticas no histórico do clube.
+
+---
+
+## ✨ Principais Funcionalidades
+
+### 🏟️ Gestão de Clubes, Elenco e Permissões
+Criação de um ou mais clubes por conta, entrada por código/link de convite, cadastro de jogadores com ou sem conta no aplicativo e controle de acesso por papel em cada clube (**Diretoria**, **Comissão Técnica** e **Jogador**), com isolamento total de dados entre clubes e privacidade de telefone/nível técnico.
+
+### 📋 Partidas e Lista de Espera Automática
+Agendamento, edição e cancelamento de partidas com limite de vagas, duração e valor em centavos. Quando a lista lota, novos interessados entram na fila de espera e são promovidos automaticamente se alguém desistir.
+
+### 💸 Cobrança Pix e Painel Financeiro
+Geração automática de **Pix copia e cola** (padrão EMV/CRC16 do Banco Central) a partir da chave Pix do clube, controle de status por jogador (`Pendente`, `Pago`, `Isento`), conferência com registro de auditoria e painel consolidado de valores recebidos e pendentes.
+
+### ⚖️ Sorteio Equilibrado de Times
+Algoritmo de divisão que separa goleiros primeiro, distribui jogadores por posição (defesa, meio e ataque) e equilibra a soma do nível técnico (1 a 5) entre Time A e Time B, além de permitir ajustes manuais.
+
+### ⏱️ Jogo ao Vivo em Tempo Real
+Cronômetro sincronizado com o servidor (iniciar, pausar, virar período e encerrar), registro de gols com autor e assistência, e atualização automática da tela para quem acompanha a partida via **Server-Sent Events (SSE)**.
+
+### 📊 Estatísticas e Comunicação
+Ranking de artilharia, assistências, número de partidas e placares encerrados calculados diretamente dos lances registrados, além de avisos gerais do clube e mural exclusivo por partida.
+
+### 🤖 Assistente VarzIA (WhatsApp)
+Motor de comandos independente de provedor com simulador integrado no painel e endpoint de webhook (`POST /api/bot/webhook/:clubId`). Comandos disponíveis:
+
+| Comando | Ação |
+| --- | --- |
+| `VOU` | Confirma presença na próxima partida ou coloca na lista de espera |
+| `NÃO VOU` | Registra desistência e promove o próximo da fila de espera |
+| `PIX` | Gera e envia o Pix copia e cola da vaga confirmada |
+| `LISTA` | Exibe os jogadores confirmados e a ocupação das vagas |
+| `PARTIDA` | Informa data, horário, local, valor e vagas disponíveis |
+
+> **Estado atual do MVP:** todas as funcionalidades acima rodam de ponta a ponta com persistência real em PostgreSQL. A integração com WhatsApp opera em modo simulado (via painel/webhook) e a conferência de Pix é manual — as interfaces `WhatsAppProvider` e `PixProvider` já estão desacopladas para plugar provedores oficiais na etapa de validação.
+
+---
+
+## 🏗️ Arquitetura e Banco de Dados
+
+O repositório é estruturado em **npm workspaces** (`varzea/server` e `varzea/web`), unificados em produção em um único serviço Node.js/Express que expõe a API REST em `/api` e entrega o painel React compilado.
+
+### Banco de Dados Relacional (PostgreSQL)
+O modelo físico possui **12 tabelas** definidas integralmente em `varzea/database/ddl.sql` (com 12 PKs, 18 FKs com políticas `RESTRICT`, `CASCADE` e `SET NULL`, 7 `UNIQUE`, 26 `CHECK` e 78 colunas `NOT NULL`), acessadas pela API via **Prisma ORM** (`@map`/`@@map`):
+
+| Módulo | Tabelas | Responsabilidade |
+| --- | --- | --- |
+| **Acesso** | `usuario`, `recuperacao_senha` | Contas com hash `bcrypt` e tokens de redefinição de senha |
+| **Clube e Bot** | `clube`, `membro_clube`, `convite`, `config_bot`, `mensagem_bot` | Clubes, elenco N:M com remoção lógica (`ativo`), convites, entidade fraca 1:1 do bot e histórico de mensagens |
+| **Partida e Financeiro** | `partida`, `inscricao`, `pagamento` | Jogos, lista N:M (presença, pagamento e equipe) e cobranças Pix 1:N protegidas por `ON DELETE RESTRICT` |
+| **Jogo e Mural** | `lance`, `aviso` | Gols/assistências (base para placar e estatísticas derivadas) e recados do clube/partida |
+
+### Estrutura do Repositório
+
+```text
+varzea/
+├── database/
+│   ├── ddl.sql              # Estrutura física das 12 tabelas e constraints
+│   └── seed_dml.sql         # Carga inicial de dados de demonstração
+├── server/
+│   ├── prisma/schema.prisma # Mapeamento Prisma para o modelo físico
+│   ├── src/
+│   │   ├── routes/          # Rotas de autenticação, clubes, partidas e bot
+│   │   ├── services/        # Presença, pagamentos, Pix BR Code, sorteio, bot e SSE
+│   │   ├── middleware/      # Autenticação JWT e autorização por papel
+│   │   └── lib/             # Regras de domínio, segurança e tratamento HTTP
+│   └── test/                # Testes automatizados (Vitest + Supertest)
+├── web/
+│   └── src/
+│       ├── pages/           # Telas do painel (início, partidas, ao vivo, clube, bot, perfil)
+│       ├── components/      # Shell responsivo, onboarding e componentes de UI
+│       └── lib/             # Cliente HTTP, contexto de sessão e formatação
+├── db.Dockerfile            # Imagem PostgreSQL 17 com inicialização automática do banco
+├── app.Dockerfile           # Imagem multi-stage Node.js 22 (API + painel compilado)
+└── docker-compose.yml       # Orquestração da aplicação e banco com volume persistente
+```
+
+---
+
+## 🛠️ Tecnologias Utilizadas
+
+### Backend
+* **Node.js 22 & TypeScript**: Ambiente de execução e tipagem estática da API.
+* **Express 5**: Framework HTTP para as rotas REST, SSE e entrega do frontend em produção.
+* **Prisma ORM**: Acesso tipado ao banco relacional mapeado sobre o `ddl.sql`.
+* **PostgreSQL 17**: SGBD relacional com integridade referencial e regras de domínio no banco.
+* **Zod, JWT, bcryptjs & Helmet**: Validação de payloads, autenticação por token, hash de senhas e cabeçalhos de segurança.
+* **Vitest & Supertest**: Suíte de testes unitários e de integração da API.
+
+### Frontend
+* **React 19 & TypeScript**: Construção da interface reativa e tipada.
+* **Vite**: Ferramenta de desenvolvimento e empacotamento de alta performance.
+* **Tailwind CSS v4**: Estilização responsiva para mobile, tablet e desktop.
+* **React Router v7**: Navegação e proteção de rotas por autenticação e permissão.
+
+### Infraestrutura e Colaboração
+* **Docker & Docker Compose**: Containerização da aplicação e do banco com persistência em volume nomeado (`jnog01/varzea-app:1.0` e `jnog01/varzea-db:1.0`).
+* **GitHub**: Versionamento de código e integração da equipe.
+* **Figma & Canva**: Prototipação da interface e materiais de apresentação.
+
+---
+
+## 👥 Equipe
+
+Nossa equipe é composta por **8 integrantes** divididos em **3 frentes**:
+
+### 📋 Produto e Gestão
+* **Júlio Sales** — Product Owner
+* **Roberto Figueiroa** — Scrum Master
+
+### 💻 Engenharia
+* **Arthur Leite** — Backend
+* **Pedro Pinzon** — Pix e webhooks
+* **Júlia Camara** — Frontend
+* **Victor Nadler** — Banco de dados
+
+### 📈 Negócios
+* **Lucas Fonteles** — Discovery
+* **Augusto Venâncio** — Mercado e finanças
+
+---
+
+## 🚀 Requisitos e Como Executar
+
+### Opção 1 — Via Docker Compose (mais rápida)
+
+**Pré-requisito:** Docker com Docker Compose instalado.
+
+1. Clone o repositório e entre na pasta do projeto:
+```bash
 git clone https://github.com/arthurlcpessoa/varzea.git
 cd varzea/varzea
-Como rodar com Docker
+```
 
-É o caminho mais curto para ver o app funcionando. Requisito: Docker com Docker Compose.
-
-bash
+2. Suba a aplicação e o banco de dados:
+```bash
 docker compose up -d
+```
 
-Acesse http://localhost:3333. Nesse modo, a própria API entrega o painel.
+3. Acesse no navegador:
+```url
+http://localhost:3333
+```
 
-O Compose sobe dois serviços:
+* **Login de demonstração:** `matheus@varzea.com` / `varzea123` *(também é possível criar uma conta nova pela tela de cadastro)*.
+* O banco PostgreSQL é inicializado automaticamente na primeira subida com `ddl.sql` e `seed_dml.sql`, mantendo todos os dados persistidos no volume `varzea_pgdata` entre reinícios (`docker compose down` / `docker compose up -d`).
+* Para zerar o banco e recriar a carga inicial: `docker compose down -v`.
 
-Serviço	Imagem	Papel
-db	jnog01/varzea-db:1.0	PostgreSQL 17 que, na primeira inicialização, executa ddl.sql e seed_dml.sql
-app	jnog01/varzea-app:1.0	API e painel compilados; só inicia depois que o banco está saudável
+---
 
-Os usuários de demonstração estão descritos no cabeçalho de database/seed_dml.sql.
+### Opção 2 — Execução Local (desenvolvimento)
 
-Comando	O que faz
-docker compose logs -f app	Mostra os logs da API, incluindo as mensagens simuladas da VarzIA
-docker compose down	Para os serviços e mantém os dados
-docker compose down -v	Para os serviços e apaga os dados; a próxima subida recria o banco
-Testando alterações no código
+**Pré-requisitos:** Node.js 20+ (`npm`) e PostgreSQL.
 
-O docker-compose.yml usa imagens prontas e não compila o código local. Para ver suas alterações, gere as imagens na sua máquina antes de subir:
-
-bash
-docker build -f db.Dockerfile  -t jnog01/varzea-db:1.0 .
-docker build -f app.Dockerfile -t jnog01/varzea-app:1.0 .
-docker compose up -d
-
-Se mudar o ddl.sql ou o seed_dml.sql, rode também docker compose down -v antes do up: os scripts só são executados em um banco vazio.
-
-Bom saber
-A porta do banco não é publicada, então o pgAdmin da sua máquina não o acessa.
-As senhas e o JWT_SECRET do docker-compose.yml estão visíveis no repositório e servem apenas para demonstração local. Troque todos antes de publicar o sistema.
-O container roda em modo de produção, por isso o link de recuperação de senha não aparece na tela.
-As datas das partidas de demonstração são calculadas no dia em que o banco é criado. Para renová-las, use docker compose down -v.
-Como rodar para desenvolver
-
-Requisitos: Node.js 20.19+ ou 22.12+, npm e PostgreSQL (com pgAdmin, por exemplo).
-
-1. Crie dois bancos vazios no PostgreSQL:
-
-varzea_app: usado pelo app
-varzea_test: usado pelos testes automáticos
-
-2. Crie o arquivo de configuração e coloque a senha do seu usuário postgres nas duas URLs:
-
-bash
+1. Crie dois bancos vazios no PostgreSQL: `varzea_app` (aplicação) e `varzea_test` (testes automatizados).
+2. Copie o arquivo de variáveis de ambiente e informe a senha do seu PostgreSQL:
+```bash
+cd varzea/varzea
 cp server/.env.example server/.env
-
-Caracteres especiais na senha precisam ser codificados (@ vira %40, # vira %23).
-
-3. Instale as dependências, prepare o banco e inicie:
-
-bash
+```
+3. Instale as dependências, gere o Prisma Client, crie as tabelas e carregue os dados iniciais:
+```bash
 npm run setup
+```
+4. Inicie a API e o painel em modo de desenvolvimento:
+```bash
 npm run dev
-Serviço	Endereço
-Painel	http://localhost:5173
-API	http://localhost:3333/api
-Verificação de saúde	http://localhost:3333/api/health
-Comandos
-Comando	O que faz
-npm run setup	Instala dependências, gera o cliente Prisma, cria as tabelas e insere os dados
-npm run dev	Sobe API e painel com recarga automática
-npm test	Recria as tabelas em varzea_test e roda os testes da API
-npm run typecheck	Checa os tipos dos dois projetos
-npm run build	Compila a API (server/dist) e o painel (web/dist)
-npm run db:reset -w server	⚠️ Apaga tudo e recria as tabelas e os dados de demonstração
-Produção sem Docker
-bash
-npm run build
-NODE_ENV=production node server/dist/index.js
+```
 
-Defina DATABASE_URL, JWT_SECRET e APP_URL como variáveis de ambiente do servidor. A API passa a entregar também o painel compilado.
+* **Painel web:** `http://localhost:5173`
+* **API:** `http://localhost:3333/api`
 
-Variáveis de ambiente
-Variável	Para que serve	Padrão no código
-DATABASE_URL	Conexão com o banco do app	obrigatória
-TEST_DATABASE_URL	Conexão com o banco de testes	postgres:postgres@localhost:5432/varzea_test
-JWT_SECRET	Assina os tokens de login	obrigatória em produção
-PORT	Porta da API (o proxy do Vite espera 3333)	3333
-APP_URL	Endereço do painel, usado no link de recuperação de senha	http://localhost:5173
-WHATSAPP_PROVIDER	Provedor de WhatsApp (só existe console)	console
-PIX_PROVIDER	Provedor de Pix (só existe manual)	manual
-BOT_WEBHOOK_SECRET	Se definida, o webhook exige o cabeçalho X-Webhook-Secret	sem proteção
-Banco de dados
-
-O banco é PostgreSQL, com 12 tabelas. Os scripts ficam em database/:
-
-Arquivo	O que é
-ddl.sql	Cria as tabelas e regras (PK, FK com ON DELETE, UNIQUE, NOT NULL, CHECK)
-seed_dml.sql	Dados de demonstração
-demo_violacoes.sql	12 testes que mostram o banco barrando dados inválidos e aplicando o ON DELETE
-
-São os mesmos scripts da Avaliação 2 de Banco de Dados.
-
-Tabela	Guarda
-usuario	Contas de acesso
-recuperacao_senha	Tokens de "esqueci minha senha"
-clube	Clubes e chave Pix
-membro_clube	Elenco, função, posição e nível
-convite	Códigos de convite
-config_bot	Configuração da VarzIA em cada clube
-mensagem_bot	Mensagens recebidas e enviadas
-partida	Partidas
-inscricao	Presença, pagamento e time de cada jogador
-pagamento	Cobranças Pix e conferências
-lance	Gols e assistências
-aviso	Avisos do clube e mural da partida
-⚠️ Regras para alterar o banco
-A estrutura é definida somente pelo ddl.sql.
-Não use prisma db push nem prisma migrate.
-Para mudar o banco, altere juntos o ddl.sql, o server/prisma/schema.prisma e, se necessário, o seed_dml.sql e o demo_violacoes.sql.
-No schema.prisma, os modelos têm nomes em inglês e o @map / @@map traduz para os nomes em português.
-Os valores dos CHECK precisam ser iguais aos de server/src/lib/domain.ts e aos validados nas rotas.
-
-Depois de mudar o banco:
-
-bash
-npm run db:reset -w server
-npm test
-npm run typecheck
-Estrutura do projeto
-varzea/
-├── database/               scripts SQL
-├── server/                 API
-│   ├── prisma/             mapeamento do Prisma
-│   ├── src/
-│   │   ├── routes/         autenticação, clubes, partidas e webhook do bot
-│   │   ├── services/       presença, pagamentos, sorteio, bot, Pix, WhatsApp e tempo real
-│   │   ├── middleware/     autenticação e permissões
-│   │   └── lib/            domínio, segurança e utilitários HTTP
-│   └── test/               testes automatizados
-├── web/                    painel
-│   └── src/
-│       ├── pages/          telas
-│       ├── components/     estrutura e componentes de interface
-│       └── lib/            cliente da API, sessão e formatação
-├── app.Dockerfile          imagem da API com o painel
-├── db.Dockerfile           imagem do banco
-└── docker-compose.yml      sobe os dois serviços
-Permissões
-
-A função é definida por clube: a mesma pessoa pode ser da diretoria em um e jogadora em outro.
-
-Ação	Diretoria	Comissão	Jogador
-Alterar dados do clube	✅	—	—
-Adicionar jogadores e criar convites	✅	✅	—
-Editar outros jogadores	✅	✅	—
-Atribuir funções e remover pessoas	✅	—	—
-Gerenciar partidas, times e jogo ao vivo	✅	✅	—
-Gerenciar pagamentos	✅	✅	—
-Configurar a VarzIA	✅	✅	—
-Publicar avisos do clube	✅	✅	—
-Responder a própria presença e escrever no mural	✅	✅	✅
-
-Na lista do elenco, telefones aparecem para a diretoria, a comissão e o próprio dono do número. O nível técnico é exibido apenas para a diretoria e a comissão. A matriz fica em server/src/lib/domain.ts.
-
-VarzIA
-
-O jogador é identificado pelo telefone cadastrado no elenco. Mensagens aceitas:
-
-Mensagem	Resposta
-VOU	Confirma presença ou entra na lista de espera
-NÃO VOU	Registra a ausência e libera a vaga
-PIX	Envia o Pix copia e cola (exige presença confirmada)
-LISTA	Mostra quem confirmou
-PARTIDA	Mostra data, horário, local e vagas
-
-Qualquer outra mensagem recebe a lista de comandos.
-
-Para testar sem WhatsApp, use o simulador na tela da VarzIA, no painel. Integrações externas chamam o webhook:
-
-POST /api/bot/webhook/:clubId
-{ "from": "5581999990001", "text": "vou" }
-API
-
-Todas as rotas começam com /api. Exigem Authorization: Bearer <token>, com estas exceções: cadastro, login, recuperação de senha, health, o webhook do bot e o stream (que recebe o token em ?token=).
-
-Conta
-
-POST /auth/register · POST /auth/login · POST /auth/forgot · POST /auth/reset
-GET|PATCH /auth/me
-
-Clubes
-
-GET|POST /clubs · POST /clubs/join · GET|PATCH /clubs/:id
-GET|POST /clubs/:id/members · PATCH|DELETE /clubs/:id/members/:memberId
-POST /clubs/:id/invites · GET|POST /clubs/:id/matches · GET|POST /clubs/:id/announcements
-GET /clubs/:id/stats · GET /clubs/:id/finance · GET /clubs/:id/activity
-GET|PUT /clubs/:id/bot · GET /clubs/:id/bot/messages · POST /clubs/:id/bot/simulate
-
-Partidas
-
-GET|PATCH /matches/:id · POST /matches/:id/cancel
-POST /matches/:id/attendance · PUT /matches/:id/attendance/:memberId
-POST /matches/:id/teams/draw · PUT /matches/:id/teams/:memberId
-POST /matches/:id/payment/charge · POST /matches/:id/payments/sync
-POST /matches/:id/payments/:participantId/{confirm|revert|exempt}
-POST /matches/:id/live/{start|pause|period|finish}
-POST /matches/:id/events · DELETE /matches/:id/events/:eventId · GET /matches/:id/stream
-GET|POST /matches/:id/wall · POST /matches/:id/broadcast
-Decisões em aberto
-
-A seção 7 da documentação de requisitos lista pontos pendentes. Estas são as escolhas iniciais, a validar com a equipe:
-
-#	Ponto	Decisão inicial	Onde mudar
-1	Campos obrigatórios	Nome, e-mail e senha (8+); telefone e apelido opcionais	routes/auth.ts
-2	Mais de um clube	Permitido	routes/clubs.ts
-3	Permissões	Conforme a matriz	lib/domain.ts
-4	Identificação do Pix	txid por cobrança e conferência manual	services/pix/provider.ts
-5	WhatsApp	Lógica independente do provedor, hoje simulada	services/whatsapp/provider.ts
-6	Desistências	Promove o primeiro da espera; pagamento feito fica no histórico	services/attendance.ts
-7	Sorteio	Goleiros primeiro, depois equilíbrio por posição e nível (1–5)	services/teamDraw.ts
-8	Cronômetro e gols	Incluídos no MVP	routes/matches.ts
-9	Indicadores	Gols, assistências, jogos e placares	routes/clubs.ts
-10	Chat	Mural no painel; a conversa principal segue no WhatsApp	routes/matches.ts
-
-Os caminhos da última coluna são relativos a server/src/.
-
-Limitações atuais
-WhatsApp: as mensagens são registradas no banco e no log, sem envio real. Falta implementar um WhatsAppProvider.
-Disparos automáticos: os horários de convite e cobrança são salvos, mas ainda não há agendador. O envio é feito manualmente pelo painel.
-Pix: não há consulta automática de pagamento. Falta um provedor com checkCharge.
-E-mail: a recuperação de senha não envia e-mail. O link aparece na tela somente em desenvolvimento.
-Tempo real: funciona em memória, para uma única instância da API.
-Fora do MVP: encontrar peladas, buscar árbitros, goleiros e campos, e funções sociais.
-Equipe
-
-Arthur Leite · Augusto Venâncio · Júlia Camara · Júlio Nogueira · Lucas Fonteles · Pedro Pinzon · Roberto Figueiroa
+#### Scripts úteis
+| Comando | Descrição |
+| --- | --- |
+| `npm run dev` | Sobe API e painel web com recarga automática |
+| `npm run build` | Compila API (`server/dist`) e painel (`web/dist`) |
+| `npm test` | Recria `varzea_test` e executa a suíte Vitest + Supertest |
+| `npm run typecheck` | Executa checagem de tipos TypeScript em `server` e `web` |
+| `npm run db:reset -w server` | Recria as tabelas (`ddl.sql`) e a carga inicial (`seed_dml.sql`) |
